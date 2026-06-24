@@ -1,0 +1,1145 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>方块纪元：虚空生存 | Minecraft 文字沙盒</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Courier New', Courier, monospace;
+            background: #1a1a1a;
+            color: #e0e0e0;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* 顶部标题栏 */
+        header {
+            background: #2d2d2d;
+            padding: 12px 20px;
+            border-bottom: 2px solid #4a4a4a;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        header h1 {
+            font-size: 20px;
+            color: #7cb342;
+            letter-spacing: 2px;
+        }
+
+        .top-info {
+            font-size: 14px;
+            color: #bbb;
+        }
+
+        /* 主容器 */
+        .container {
+            flex: 1;
+            display: flex;
+            overflow: hidden;
+        }
+
+        /* 左侧状态面板 */
+        .panel-left {
+            width: 260px;
+            background: #252525;
+            border-right: 2px solid #3a3a3a;
+            padding: 15px;
+            overflow-y: auto;
+        }
+
+        .panel-title {
+            color: #7cb342;
+            font-size: 16px;
+            margin-bottom: 10px;
+            border-bottom: 1px solid #444;
+            padding-bottom: 5px;
+        }
+
+        .stat-row {
+            margin: 8px 0;
+            font-size: 14px;
+        }
+
+        .stat-bar {
+            width: 100%;
+            height: 12px;
+            background: #333;
+            border: 1px solid #555;
+            margin-top: 3px;
+            position: relative;
+        }
+
+        .stat-fill {
+            height: 100%;
+            transition: width 0.3s;
+        }
+
+        .hp-fill { background: #c62828; }
+        .hunger-fill { background: #ff8f00; }
+        .xp-fill { background: #29b6f6; }
+
+        .info-list {
+            font-size: 13px;
+            line-height: 1.8;
+        }
+
+        /* 中间日志区域 */
+        .panel-center {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            padding: 15px;
+        }
+
+        #game-log {
+            flex: 1;
+            background: #1e1e1e;
+            border: 1px solid #333;
+            padding: 15px;
+            overflow-y: auto;
+            font-size: 14px;
+            line-height: 1.6;
+            margin-bottom: 15px;
+        }
+
+        .log-line {
+            margin-bottom: 4px;
+        }
+
+        .log-system { color: #7cb342; }
+        .log-danger { color: #ef5350; }
+        .log-good { color: #66bb6a; }
+        .log-info { color: #42a5f5; }
+        .log-event { color: #ffa726; }
+
+        /* 输入区域 */
+        .input-area {
+            display: flex;
+            gap: 10px;
+        }
+
+        #command-input {
+            flex: 1;
+            background: #2a2a2a;
+            border: 1px solid #444;
+            color: #fff;
+            padding: 10px 12px;
+            font-family: inherit;
+            font-size: 14px;
+            outline: none;
+        }
+
+        #command-input:focus {
+            border-color: #7cb342;
+        }
+
+        #send-btn {
+            background: #558b2f;
+            color: white;
+            border: none;
+            padding: 0 20px;
+            font-family: inherit;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        #send-btn:hover {
+            background: #689f38;
+        }
+
+        /* 右侧背包面板 */
+        .panel-right {
+            width: 280px;
+            background: #252525;
+            border-left: 2px solid #3a3a3a;
+            padding: 15px;
+            overflow-y: auto;
+        }
+
+        .inventory-grid {
+            display: grid;
+            grid-template-columns: repeat(9, 1fr);
+            gap: 3px;
+            margin-bottom: 15px;
+        }
+
+        .inv-slot {
+            aspect-ratio: 1;
+            background: #333;
+            border: 1px solid #555;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+            text-align: center;
+            position: relative;
+            padding: 2px;
+        }
+
+        .inv-slot .count {
+            position: absolute;
+            bottom: 1px;
+            right: 2px;
+            font-size: 9px;
+            color: #fff;
+            text-shadow: 1px 1px 0 #000;
+        }
+
+        .recipe-list {
+            font-size: 12px;
+            line-height: 1.7;
+            color: #ccc;
+        }
+
+        /* 滚动条样式 */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #1e1e1e;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #444;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #555;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>■ 方块纪元：虚空生存 ■</h1>
+        <div class="top-info" id="top-info">第1天 白天 | 天气：晴朗 | 位置：橡木森林边缘</div>
+    </header>
+
+    <div class="container">
+        <!-- 左侧状态面板 -->
+        <div class="panel-left">
+            <div class="panel-title">【玩家属性】</div>
+            
+            <div class="stat-row">
+                生命值 <span id="hp-text">20/20</span>
+                <div class="stat-bar">
+                    <div class="stat-fill hp-fill" id="hp-bar" style="width: 100%"></div>
+                </div>
+            </div>
+
+            <div class="stat-row">
+                饥饿值 <span id="hunger-text">20/20</span>
+                <div class="stat-bar">
+                    <div class="stat-fill hunger-fill" id="hunger-bar" style="width: 100%"></div>
+                </div>
+            </div>
+
+            <div class="stat-row">
+                护甲值 <span id="armor-text">0</span>
+            </div>
+
+            <div class="stat-row">
+                经验 Lv.<span id="level-text">0</span> <span id="xp-text">0/7</span>
+                <div class="stat-bar">
+                    <div class="stat-fill xp-fill" id="xp-bar" style="width: 0%"></div>
+                </div>
+            </div>
+
+            <div class="panel-title" style="margin-top: 20px;">【已解锁配方】</div>
+            <div class="info-list" id="unlocked-recipes">
+                工作台、木棍、木剑、木镐、木斧、木铲
+            </div>
+
+            <div class="panel-title" style="margin-top: 20px;">【操作提示】</div>
+            <div class="info-list" style="font-size: 12px; color: #999;">
+                输入指令进行游戏：<br>
+                采集：撸树 / 挖矿 / 挖沙子<br>
+                合成：制作木镐 / 烧制木炭<br>
+                探索：向前探索 / 进入洞穴<br>
+                战斗：攻击 [生物名]<br>
+                其他：查看背包 / 吃东西
+            </div>
+        </div>
+
+        <!-- 中间游戏日志 -->
+        <div class="panel-center">
+            <div id="game-log">
+                <div class="log-line log-system">【系统】欢迎来到方块纪元！你诞生在一片由方块构成的未知大陆。</div>
+                <div class="log-line log-info">你睁开眼，发现自己站在橡木森林边缘，远处有几只白羊在吃草。</div>
+                <div class="log-line log-info">太阳高悬，距离天黑还有一段时间。手头一无所有，一切从零开始。</div>
+                <div class="log-line log-system">【提示】输入「撸树」开始你的第一步吧。</div>
+            </div>
+
+            <div class="input-area">
+                <input type="text" id="command-input" placeholder="输入指令，例如：撸树、制作木镐、探索..." autocomplete="off">
+                <button id="send-btn">执行</button>
+            </div>
+        </div>
+
+        <!-- 右侧背包面板 -->
+        <div class="panel-right">
+            <div class="panel-title">【背包 (0/27)】</div>
+            <div class="inventory-grid" id="inventory-grid">
+                <!-- 27个格子由JS生成 -->
+            </div>
+
+            <div class="panel-title">【常用配方速查】</div>
+            <div class="recipe-list">
+                木镐：3木板 + 2木棍<br>
+                木剑：2木板 + 1木棍<br>
+                工作台：4木板<br>
+                熔炉：8圆石<br>
+                石镐：3圆石 + 2木棍<br>
+                火把：1煤炭 + 1木棍
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ===================== 游戏数据配置 =====================
+        const ITEMS = {
+            oak_log: { name: '橡木原木', stack: 64 },
+            oak_planks: { name: '橡木木板', stack: 64 },
+            stick: { name: '木棍', stack: 64 },
+            crafting_table: { name: '工作台', stack: 64 },
+            wooden_pickaxe: { name: '木镐', stack: 1, tool: true },
+            wooden_axe: { name: '木斧', stack: 1, tool: true },
+            wooden_sword: { name: '木剑', stack: 1, weapon: true, damage: 4 },
+            cobblestone: { name: '圆石', stack: 64 },
+            stone_pickaxe: { name: '石镐', stack: 1, tool: true },
+            stone_sword: { name: '石剑', stack: 1, weapon: true, damage: 6 },
+            coal: { name: '煤炭', stack: 64 },
+            torch: { name: '火把', stack: 64 },
+            iron_ore: { name: '铁矿石', stack: 64 },
+            iron_ingot: { name: '铁锭', stack: 64 },
+            iron_pickaxe: { name: '铁镐', stack: 1, tool: true },
+            iron_sword: { name: '铁剑', stack: 1, weapon: true, damage: 7 },
+            beef: { name: '生牛肉', stack: 64, food: 3 },
+            cooked_beef: { name: '牛排', stack: 64, food: 8 },
+            mutton: { name: '生羊肉', stack: 64, food: 2 },
+            wool: { name: '羊毛', stack: 64 },
+            wheat: { name: '小麦', stack: 64 },
+            dirt: { name: '泥土', stack: 64 },
+            sand: { name: '沙子', stack: 64 },
+            diamond: { name: '钻石', stack: 64 },
+            gold_ingot: { name: '金锭', stack: 64 },
+            ender_pearl: { name: '末影珍珠', stack: 16 },
+            blaze_rod: { name: '烈焰棒', stack: 64 },
+            eye_of_ender: { name: '末影之眼', stack: 64 }
+        };
+
+        const RECIPES = {
+            oak_planks: { input: { oak_log: 1 }, output: { oak_planks: 4 }, type: 'hand' },
+            stick: { input: { oak_planks: 2 }, output: { stick: 4 }, type: 'hand' },
+            crafting_table: { input: { oak_planks: 4 }, output: { crafting_table: 1 }, type: 'hand' },
+            wooden_pickaxe: { input: { oak_planks: 3, stick: 2 }, output: { wooden_pickaxe: 1 }, type: 'crafting' },
+            wooden_axe: { input: { oak_planks: 3, stick: 2 }, output: { wooden_axe: 1 }, type: 'crafting' },
+            wooden_sword: { input: { oak_planks: 2, stick: 1 }, output: { wooden_sword: 1 }, type: 'crafting' },
+            stone_pickaxe: { input: { cobblestone: 3, stick: 2 }, output: { stone_pickaxe: 1 }, type: 'crafting' },
+            stone_sword: { input: { cobblestone: 2, stick: 1 }, output: { stone_sword: 1 }, type: 'crafting' },
+            torch: { input: { coal: 1, stick: 1 }, output: { torch: 4 }, type: 'crafting' },
+            furnace: { input: { cobblestone: 8 }, output: { furnace: 1 }, type: 'crafting' },
+            iron_ingot: { input: { iron_ore: 1, coal: 1 }, output: { iron_ingot: 1 }, type: 'furnace' },
+            iron_pickaxe: { input: { iron_ingot: 3, stick: 2 }, output: { iron_pickaxe: 1 }, type: 'crafting' },
+            iron_sword: { input: { iron_ingot: 2, stick: 1 }, output: { iron_sword: 1 }, type: 'crafting' },
+            cooked_beef: { input: { beef: 1, coal: 1 }, output: { cooked_beef: 1 }, type: 'furnace' }
+        };
+
+        const BIOMES = {
+            oak_forest: {
+                name: '橡木森林',
+                resources: ['oak_log', 'apple', 'stick'],
+                passive_mobs: ['sheep', 'cow', 'pig'],
+                hostile_mobs: ['zombie', 'creeper'],
+                danger: 2
+            },
+            plains: {
+                name: '平原',
+                resources: ['wheat', 'dirt'],
+                passive_mobs: ['sheep', 'cow', 'horse'],
+                hostile_mobs: ['zombie', 'skeleton'],
+                danger: 1
+            },
+            cave: {
+                name: '山地洞穴',
+                resources: ['cobblestone', 'coal', 'iron_ore', 'diamond'],
+                passive_mobs: ['bat'],
+                hostile_mobs: ['zombie', 'skeleton', 'cave_spider'],
+                danger: 4
+            },
+            desert: {
+                name: '沙漠',
+                resources: ['sand', 'cactus'],
+                passive_mobs: [],
+                hostile_mobs: ['husk', 'skeleton'],
+                danger: 3
+            }
+        };
+
+        const MOBS = {
+            sheep: { name: '绵羊', hp: 8, damage: 0, hostile: false, drops: { wool: 1, mutton: 1 }, xp: 1 },
+            cow: { name: '牛', hp: 10, damage: 0, hostile: false, drops: { beef: 2, leather: 1 }, xp: 1 },
+            pig: { name: '猪', hp: 10, damage: 0, hostile: false, drops: { porkchop: 2 }, xp: 1 },
+            zombie: { name: '僵尸', hp: 20, damage: 3, hostile: true, drops: { rotten_flesh: 1 }, xp: 5 },
+            creeper: { name: '苦力怕', hp: 20, damage: 10, hostile: true, drops: { gunpowder: 1 }, xp: 5 },
+            skeleton: { name: '骷髅', hp: 20, damage: 4, hostile: true, drops: { bone: 2, arrow: 1 }, xp: 5 },
+            cave_spider: { name: '洞穴蜘蛛', hp: 12, damage: 2, hostile: true, drops: { string: 1, spider_eye: 1 }, xp: 5 },
+            husk: { name: '尸壳', hp: 20, damage: 3, hostile: true, drops: { rotten_flesh: 1 }, xp: 5 }
+        };
+
+        // ===================== 游戏状态 =====================
+        let gameState = {
+            player: {
+                hp: 20,
+                maxHp: 20,
+                hunger: 20,
+                maxHunger: 20,
+                armor: 0,
+                level: 0,
+                xp: 0,
+                xpToNext: 7
+            },
+            time: {
+                day: 1,
+                isNight: false,
+                turn: 0
+            },
+            weather: '晴朗',
+            biome: 'oak_forest',
+            inventory: [],
+            maxSlots: 27,
+            unlockedRecipes: ['oak_planks', 'stick', 'crafting_table', 'wooden_pickaxe', 'wooden_axe', 'wooden_sword'],
+            hasCraftingTable: false,
+            hasFurnace: false,
+            inCombat: false,
+            currentEnemy: null
+        };
+
+        // ===================== 工具函数 =====================
+        function log(message, type = 'normal') {
+            const logDiv = document.getElementById('game-log');
+            const line = document.createElement('div');
+            line.className = `log-line log-${type}`;
+            line.textContent = message;
+            logDiv.appendChild(line);
+            logDiv.scrollTop = logDiv.scrollHeight;
+        }
+
+        function random(min, max) {
+            return Math.floor(Math.random() * (max - min + 1)) + min;
+        }
+
+        function randomChoice(arr) {
+            return arr[Math.floor(Math.random() * arr.length)];
+        }
+
+        // ===================== 背包系统 =====================
+        function renderInventory() {
+            const grid = document.getElementById('inventory-grid');
+            grid.innerHTML = '';
+            
+            for (let i = 0; i < gameState.maxSlots; i++) {
+                const slot = document.createElement('div');
+                slot.className = 'inv-slot';
+                
+                if (gameState.inventory[i]) {
+                    const item = gameState.inventory[i];
+                    const itemData = ITEMS[item.id];
+                    slot.textContent = itemData.name.substring(0, 2);
+                    if (item.count > 1) {
+                        const count = document.createElement('span');
+                        count.className = 'count';
+                        count.textContent = item.count;
+                        slot.appendChild(count);
+                    }
+                }
+                
+                grid.appendChild(slot);
+            }
+
+            const itemCount = gameState.inventory.filter(i => i).length;
+            document.querySelector('.panel-right .panel-title').textContent = `【背包 (${itemCount}/27)】`;
+        }
+
+        function addItem(itemId, count = 1) {
+            const itemData = ITEMS[itemId];
+            if (!itemData) return false;
+
+            // 先尝试堆叠
+            for (let i = 0; i < gameState.inventory.length; i++) {
+                const slot = gameState.inventory[i];
+                if (slot && slot.id === itemId && slot.count < itemData.stack) {
+                    const canAdd = Math.min(count, itemData.stack - slot.count);
+                    slot.count += canAdd;
+                    count -= canAdd;
+                    if (count <= 0) break;
+                }
+            }
+
+            // 再找空格子
+            while (count > 0) {
+                const emptyIndex = gameState.inventory.findIndex((slot, idx) => !slot);
+                if (emptyIndex === -1 && gameState.inventory.length >= gameState.maxSlots) {
+                    log('【警告】背包已满！', 'danger');
+                    return false;
+                }
+
+                const addCount = Math.min(count, itemData.stack);
+                if (emptyIndex !== -1) {
+                    gameState.inventory[emptyIndex] = { id: itemId, count: addCount };
+                } else {
+                    gameState.inventory.push({ id: itemId, count: addCount });
+                }
+                count -= addCount;
+            }
+
+            renderInventory();
+            return true;
+        }
+
+        function hasItem(itemId, count = 1) {
+            let total = 0;
+            for (const slot of gameState.inventory) {
+                if (slot && slot.id === itemId) {
+                    total += slot.count;
+                    if (total >= count) return true;
+                }
+            }
+            return false;
+        }
+
+        function removeItem(itemId, count = 1) {
+            if (!hasItem(itemId, count)) return false;
+
+            for (let i = gameState.inventory.length - 1; i >= 0; i--) {
+                const slot = gameState.inventory[i];
+                if (slot && slot.id === itemId) {
+                    const remove = Math.min(count, slot.count);
+                    slot.count -= remove;
+                    count -= remove;
+                    if (slot.count <= 0) {
+                        gameState.inventory[i] = null;
+                    }
+                    if (count <= 0) break;
+                }
+            }
+
+            renderInventory();
+            return true;
+        }
+
+        function getItemCount(itemId) {
+            let total = 0;
+            for (const slot of gameState.inventory) {
+                if (slot && slot.id === itemId) total += slot.count;
+            }
+            return total;
+        }
+
+        // ===================== UI 更新 =====================
+        function updateUI() {
+            const p = gameState.player;
+            
+            // 生命值
+            document.getElementById('hp-text').textContent = `${p.hp}/${p.maxHp}`;
+            document.getElementById('hp-bar').style.width = `${(p.hp / p.maxHp) * 100}%`;
+            
+            // 饥饿值
+            document.getElementById('hunger-text').textContent = `${p.hunger}/${p.maxHunger}`;
+            document.getElementById('hunger-bar').style.width = `${(p.hunger / p.maxHunger) * 100}%`;
+            
+            // 护甲
+            document.getElementById('armor-text').textContent = p.armor;
+            
+            // 经验
+            document.getElementById('level-text').textContent = p.level;
+            document.getElementById('xp-text').textContent = `${p.xp}/${p.xpToNext}`;
+            document.getElementById('xp-bar').style.width = `${(p.xp / p.xpToNext) * 100}%`;
+
+            // 顶部信息
+            const timeStr = gameState.time.isNight ? '夜晚' : '白天';
+            const biomeName = BIOMES[gameState.biome].name;
+            document.getElementById('top-info').textContent = 
+                `第${gameState.time.day}天 ${timeStr} | 天气：${gameState.weather} | 位置：${biomeName}`;
+
+            // 配方列表
+            const recipeNames = gameState.unlockedRecipes.map(r => ITEMS[r]?.name || r).join('、');
+            document.getElementById('unlocked-recipes').textContent = recipeNames;
+        }
+
+        // ===================== 核心机制 =====================
+        function advanceTurn() {
+            gameState.time.turn++;
+            
+            // 每3回合消耗1饥饿
+            if (gameState.time.turn % 3 === 0) {
+                gameState.player.hunger = Math.max(0, gameState.player.hunger - 1);
+                
+                if (gameState.player.hunger <= 0) {
+                    gameState.player.hp = Math.max(0, gameState.player.hp - 1);
+                    log('【警告】你饿极了，正在损失生命值！', 'danger');
+                } else if (gameState.player.hunger >= 18 && gameState.player.hp < gameState.player.maxHp) {
+                    gameState.player.hp = Math.min(gameState.player.maxHp, gameState.player.hp + 1);
+                    log('你感觉身体在慢慢恢复。', 'good');
+                }
+            }
+
+            // 昼夜循环：每10回合切换
+            if (gameState.time.turn % 10 === 0) {
+                gameState.time.isNight = !gameState.time.isNight;
+                if (gameState.time.isNight) {
+                    log('【事件】太阳落山了，夜幕降临，小心怪物！', 'event');
+                } else {
+                    gameState.time.day++;
+                    log(`【事件】天亮了，第${gameState.time.day}天开始了。`, 'event');
+                }
+            }
+
+            // 随机事件
+            if (random(1, 20) === 1) {
+                triggerRandomEvent();
+            }
+
+            checkDeath();
+            updateUI();
+            saveGame();
+        }
+
+        function checkDeath() {
+            if (gameState.player.hp <= 0) {
+                log('【游戏结束】你倒下了...世界归于虚无。', 'danger');
+                log('输入「重新开始」可以开启新的冒险。', 'system');
+                gameState.inCombat = false;
+                gameState.currentEnemy = null;
+            }
+        }
+
+        function addXp(amount) {
+            gameState.player.xp += amount;
+            while (gameState.player.xp >= gameState.player.xpToNext) {
+                gameState.player.xp -= gameState.player.xpToNext;
+                gameState.player.level++;
+                gameState.player.xpToNext = Math.floor(gameState.player.xpToNext * 1.5);
+                log(`【升级】恭喜！你升到了 ${gameState.player.level} 级！`, 'good');
+            }
+        }
+
+        function triggerRandomEvent() {
+            const events = [
+                () => log('【事件】一只流浪商人路过，向你挥了挥手。', 'event'),
+                () => {
+                    if (!gameState.time.isNight) {
+                        gameState.weather = '小雨';
+                        log('【事件】天空下起了小雨。', 'event');
+                        setTimeout(() => { gameState.weather = '晴朗'; updateUI(); }, 5000);
+                    }
+                },
+                () => {
+                    addItem('apple', 1);
+                    log('【事件】你在草丛里发现了一颗苹果！', 'good');
+                }
+            ];
+            randomChoice(events)();
+            updateUI();
+        }
+
+        // ===================== 命令解析器 =====================
+        function processCommand(input) {
+            const cmd = input.trim().toLowerCase();
+            
+            if (gameState.player.hp <= 0) {
+                if (cmd === '重新开始') {
+                    resetGame();
+                    return;
+                }
+                log('你已经倒下了，输入「重新开始」再来一次吧。', 'system');
+                return;
+            }
+
+            // 战斗状态优先处理
+            if (gameState.inCombat) {
+                handleCombatCommand(cmd);
+                return;
+            }
+
+            // 采集类
+            if (cmd.includes('撸树') || cmd.includes('砍树') || cmd.includes('打树')) {
+                doChopTree();
+            }
+            else if (cmd.includes('挖矿') || cmd.includes('挖石头')) {
+                doMine();
+            }
+            else if (cmd.includes('挖沙子')) {
+                doDigSand();
+            }
+
+            // 合成类
+            else if (cmd.startsWith('制作') || cmd.startsWith('合成') || cmd.startsWith('做')) {
+                const itemName = cmd.replace(/^(制作|合成|做)/, '').trim();
+                doCraft(itemName);
+            }
+            else if (cmd.startsWith('烧制') || cmd.startsWith('烧')) {
+                const itemName = cmd.replace(/^(烧制|烧)/, '').trim();
+                doSmelt(itemName);
+            }
+
+            // 探索类
+            else if (cmd.includes('探索') || cmd.includes('往前走') || cmd.includes('四处看看')) {
+                doExplore();
+            }
+            else if (cmd.includes('进洞穴') || cmd.includes('进入洞穴') || cmd.includes('下矿')) {
+                gameState.biome = 'cave';
+                log('你进入了阴暗的山地洞穴，空气中弥漫着潮湿的气息。', 'info');
+                log('这里有丰富的矿石，但也潜藏着危险的怪物。', 'danger');
+                advanceTurn();
+            }
+            else if (cmd.includes('回到森林') || cmd.includes('出去') || cmd.includes('返回地面')) {
+                gameState.biome = 'oak_forest';
+                log('你回到了阳光明媚的橡木森林。', 'info');
+                advanceTurn();
+            }
+
+            // 交互类
+            else if (cmd.includes('查看背包') || cmd.includes('背包')) {
+                showInventoryDetail();
+            }
+            else if (cmd.startsWith('吃') || cmd.includes('吃东西')) {
+                const foodName = cmd.replace(/^(吃|吃东西)/, '').trim();
+                doEat(foodName);
+            }
+            else if (cmd.includes('查看状态') || cmd.includes('属性')) {
+                showStatus();
+            }
+
+            // 游戏控制
+            else if (cmd === '帮助' || cmd === 'help') {
+                showHelp();
+            }
+            else if (cmd === '保存' || cmd === '存档') {
+                saveGame();
+                log('游戏已保存。', 'system');
+            }
+            else {
+                log('我不太理解这个指令。输入「帮助」查看可用命令。', 'system');
+            }
+        }
+
+        // ===================== 采集功能 =====================
+        function doChopTree() {
+            if (gameState.biome !== 'oak_forest' && gameState.biome !== 'plains') {
+                log('这里没有树可砍。', 'info');
+                return;
+            }
+
+            const hasAxe = hasItem('wooden_axe') || hasItem('stone_pickaxe') || hasItem('iron_pickaxe');
+            const amount = hasAxe ? random(2, 4) : random(1, 2);
+            
+            addItem('oak_log', amount);
+            log(`你挥动${hasAxe ? '斧头' : '拳头'}砍倒了一棵橡树，获得了 ${amount} 个橡木原木。`, 'good');
+            
+            if (random(1, 5) === 1) {
+                addItem('stick', 1);
+                log('树上掉下来一根木棍。', 'info');
+            }
+
+            advanceTurn();
+        }
+
+        function doMine() {
+            if (gameState.biome !== 'cave') {
+                log('这里没有矿石可挖，去洞穴里试试吧。', 'info');
+                return;
+            }
+
+            const hasPickaxe = hasItem('wooden_pickaxe') || hasItem('stone_pickaxe') || hasItem('iron_pickaxe');
+            if (!hasPickaxe) {
+                log('你需要一把镐子才能挖矿。', 'danger');
+                return;
+            }
+
+            const drops = [];
+            drops.push({ id: 'cobblestone', count: random(2, 4) });
+
+            if (random(1, 3) === 1) {
+                drops.push({ id: 'coal', count: random(1, 2) });
+            }
+
+            if (hasItem('stone_pickaxe') || hasItem('iron_pickaxe')) {
+                if (random(1, 5) === 1) {
+                    drops.push({ id: 'iron_ore', count: random(1, 2) });
+                }
+            }
+
+            if (hasItem('iron_pickaxe') && random(1, 20) === 1) {
+                drops.push({ id: 'diamond', count: 1 });
+                log('【稀有】你发现了一颗闪闪发光的钻石！', 'good');
+            }
+
+            drops.forEach(d => addItem(d.id, d.count));
+            const dropStr = drops.map(d => `${ITEMS[d.id].name} x${d.count}`).join('、');
+            log(`你挥动镐子挖掘岩壁，获得了：${dropStr}`, 'good');
+
+            // 概率遇怪
+            if (random(1, 4) === 1) {
+                const biome = BIOMES[gameState.biome];
+                const mobId = randomChoice(biome.hostile_mobs);
+                startCombat(mobId);
+                return;
+            }
+
+            advanceTurn();
+        }
+
+        function doDigSand() {
+            if (gameState.biome !== 'desert') {
+                log('这里没有沙子，去沙漠才能挖到。', 'info');
+                return;
+            }
+
+            const amount = random(2, 5);
+            addItem('sand', amount);
+            log(`你挖到了 ${amount} 个沙子。`, 'good');
+            advanceTurn();
+        }
+
+        // ===================== 合成功能 =====================
+        function doCraft(itemName) {
+            // 名称匹配
+            let recipeId = null;
+            for (const [id, recipe] of Object.entries(RECIPES)) {
+                const name = ITEMS[id]?.name || '';
+                if (name.includes(itemName) || id.includes(itemName)) {
+                    recipeId = id;
+                    break;
+                }
+            }
+
+            if (!recipeId) {
+                log(`没有找到「${itemName}」的配方。`, 'danger');
+                return;
+            }
+
+            const recipe = RECIPES[recipeId];
+
+            // 检查工作台需求
+            if (recipe.type === 'crafting' && !gameState.hasCraftingTable) {
+                log('你需要先放置工作台才能制作这个物品。', 'danger');
+                return;
+            }
+
+            // 检查材料
+            for (const [matId, count] of Object.entries(recipe.input)) {
+                if (!hasItem(matId, count)) {
+                    const matName = ITEMS[matId]?.name || matId;
+                    log(`材料不足！需要 ${count} 个${matName}。`, 'danger');
+                    return;
+                }
+            }
+
+            // 扣除材料
+            for (const [matId, count] of Object.entries(recipe.input)) {
+                removeItem(matId, count);
+            }
+
+            // 产出物品
+            for (const [outId, count] of Object.entries(recipe.output)) {
+                addItem(outId, count);
+                const outName = ITEMS[outId]?.name || outId;
+                log(`制作成功！获得 ${count} 个${outName}。`, 'good');
+            }
+
+            // 特殊物品解锁
+            if (recipeId === 'crafting_table') {
+                gameState.hasCraftingTable = true;
+                log('【解锁】你现在可以使用工作台制作更多物品了！', 'good');
+            }
+            if (recipeId === 'furnace') {
+                gameState.hasFurnace = true;
+                log('【解锁】你现在可以使用熔炉烧制矿石和食物了！', 'good');
+            }
+
+            advanceTurn();
+        }
+
+        function doSmelt(itemName) {
+            if (!gameState.hasFurnace) {
+                log('你需要先制作熔炉才能烧制物品。', 'danger');
+                return;
+            }
+            doCraft(itemName);
+        }
+
+        // ===================== 探索功能 =====================
+        function doExplore() {
+            const biome = BIOMES[gameState.biome];
+            const roll = random(1, 10);
+
+            if (roll <= 4) {
+                // 发现资源
+                const resId = randomChoice(biome.resources);
+                const amount = random(1, 3);
+                addItem(resId, amount);
+                const resName = ITEMS[resId]?.name || resId;
+                log(`你在探索中发现了资源，获得 ${amount} 个${resName}。`, 'good');
+            }
+            else if (roll <= 7) {
+                // 遇到生物
+                if (gameState.time.isNight || random(1, 3) === 1) {
+                    // 敌对生物
+                    const mobId = randomChoice(biome.hostile_mobs);
+                    startCombat(mobId);
+                    return;
+                } else {
+                    // 被动生物
+                    const mobId = randomChoice(biome.passive_mobs);
+                    const mob = MOBS[mobId];
+                    log(`你发现了一只${mob.name}，它看起来很温顺。输入「攻击${mob.name}」可以猎杀它。`, 'info');
+                }
+            }
+            else if (roll <= 9) {
+                // 地形变化
+                const biomes = Object.keys(BIOMES);
+                const newBiome = randomChoice(biomes.filter(b => b !== gameState.biome));
+                gameState.biome = newBiome;
+                log(`你走着走着，来到了一片新的区域：${BIOMES[newBiome].name}`, 'event');
+            }
+            else {
+                log('你四处探索了一番，没有什么特别的发现。', 'info');
+            }
+
+            advanceTurn();
+        }
+
+        // ===================== 战斗系统 =====================
+        function startCombat(mobId) {
+            const mob = MOBS[mobId];
+            gameState.inCombat = true;
+            gameState.currentEnemy = {
+                id: mobId,
+                ...mob,
+                currentHp: mob.hp
+            };
+
+            log(`【战斗】一只${mob.name}向你发起了攻击！`, 'danger');
+            log(`敌人生命值：${mob.hp} | 攻击力：${mob.damage}`, 'danger');
+            log('你可以输入：攻击 / 逃跑 / 使用药水', 'system');
+        }
+
+        function handleCombatCommand(cmd) {
+            const enemy = gameState.currentEnemy;
+            if (!enemy) {
+                gameState.inCombat = false;
+                return;
+            }
+
+            if (cmd.includes('攻击') || cmd.includes('打') || cmd === 'a') {
+                // 计算玩家伤害
+                let playerDamage = 1;
+                if (hasItem('wooden_sword')) playerDamage = 4;
+                else if (hasItem('stone_sword')) playerDamage = 6;
+                else if (hasItem('iron_sword')) playerDamage = 7;
+
+                enemy.currentHp -= playerDamage;
+                log(`你挥起武器攻击${enemy.name}，造成了 ${playerDamage} 点伤害！`, 'good');
+
+                if (enemy.currentHp <= 0) {
+                    endCombat(true);
+                    return;
+                }
+
+                // 敌人反击
+                const actualDamage = Math.max(1, enemy.damage - Math.floor(gameState.player.armor / 4));
+                gameState.player.hp -= actualDamage;
+                log(`${enemy.name}反击了你，造成了 ${actualDamage} 点伤害！`, 'danger');
+
+                checkDeath();
+                updateUI();
+                saveGame();
+            }
+            else if (cmd.includes('逃跑') || cmd.includes('跑')) {
+                if (random(1, 2) === 1) {
+                    log('你成功逃脱了！', 'good');
+                    gameState.inCombat = false;
+                    gameState.currentEnemy = null;
+                    advanceTurn();
+                } else {
+                    const dmg = Math.max(1, enemy.damage - 1);
+                    gameState.player.hp -= dmg;
+                    log(`逃跑失败！${enemy.name}趁机攻击了你，造成 ${dmg} 点伤害。`, 'danger');
+                    checkDeath();
+                    updateUI();
+                }
+            }
+            else {
+                log('战斗中请输入：攻击 / 逃跑', 'system');
+            }
+        }
+
+        function endCombat(victory) {
+            const enemy = gameState.currentEnemy;
+            if (victory) {
+                log(`【胜利】你击败了${enemy.name}！`, 'good');
+                
+                // 掉落物
+                for (const [itemId, count] of Object.entries(enemy.drops)) {
+                    const dropCount = random(1, count);
+                    addItem(itemId, dropCount);
+                    log(`获得战利品：${ITEMS[itemId]?.name || itemId} x${dropCount}`, 'good');
+                }
+
+                addXp(enemy.xp);
+            }
+
+            gameState.inCombat = false;
+            gameState.currentEnemy = null;
+            advanceTurn();
+        }
+
+        // ===================== 交互功能 =====================
+        function doEat(foodName) {
+            let foodId = null;
+            
+            if (!foodName) {
+                // 自动找最好的食物
+                const foods = ['cooked_beef', 'beef', 'mutton'];
+                for (const f of foods) {
+                    if (hasItem(f)) {
+                        foodId = f;
+                        break;
+                    }
+                }
+            } else {
+                for (const [id, data] of Object.entries(ITEMS)) {
+                    if (data.food && data.name.includes(foodName)) {
+                        foodId = id;
+                        break;
+                    }
+                }
+            }
+
+            if (!foodId || !hasItem(foodId)) {
+                log('你没有可吃的食物。', 'danger');
+                return;
+            }
+
+            const foodData = ITEMS[foodId];
+            removeItem(foodId, 1);
+            gameState.player.hunger = Math.min(gameState.player.maxHunger, gameState.player.hunger + foodData.food);
+            log(`你吃掉了${foodData.name}，恢复了 ${foodData.food} 点饥饿值。`, 'good');
+
+            advanceTurn();
+        }
+
+        function showInventoryDetail() {
+            log('——— 背包详情 ———', 'info');
+            let hasItems = false;
+            for (const slot of gameState.inventory) {
+                if (slot) {
+                    hasItems = true;
+                    const name = ITEMS[slot.id]?.name || slot.id;
+                    log(`  ${name} x${slot.count}`, 'normal');
+                }
+            }
+            if (!hasItems) log('  空空如也', 'normal');
+            log('———————————————', 'info');
+        }
+
+        function showStatus() {
+            const p = gameState.player;
+            log('——— 玩家状态 ———', 'info');
+            log(`生命值：${p.hp}/${p.maxHp}`, 'normal');
+            log(`饥饿值：${p.hunger}/${p.maxHunger}`, 'normal');
+            log(`护甲值：${p.armor}`, 'normal');
+            log(`等级：${p.level} (${p.xp}/${p.xpToNext})`, 'normal');
+            log(`位置：${BIOMES[gameState.biome].name}`, 'normal');
+            log(`时间：第${gameState.time.day}天 ${gameState.time.isNight ? '夜晚' : '白天'}`, 'normal');
+            log('———————————————', 'info');
+        }
+
+        function showHelp() {
+            log('===== 可用指令 =====', 'system');
+            log('【采集】撸树、挖矿、挖沙子', 'normal');
+            log('【合成】制作 + 物品名（如：制作木镐）', 'normal');
+            log('【烧制】烧制 + 物品名（如：烧制铁锭）', 'normal');
+            log('【探索】探索、进入洞穴、返回地面', 'normal');
+            log('【战斗】攻击、逃跑（遇敌时）', 'normal');
+            log('【生存】吃 + 食物名、查看背包、查看状态', 'normal');
+            log('====================', 'system');
+        }
+
+        // ===================== 存档系统 =====================
+        function saveGame() {
+            localStorage.setItem('blockEra_save', JSON.stringify(gameState));
+        }
+
+        function loadGame() {
+            const save = localStorage.getItem('blockEra_save');
+            if (save) {
+                try {
+                    gameState = JSON.parse(save);
+                    log('【系统】检测到存档，已自动加载。', 'system');
+                    return true;
+                } catch (e) {
+                    console.error('存档加载失败', e);
+                }
+            }
+            return false;
+        }
+
+        function resetGame() {
+            localStorage.removeItem('blockEra_save');
+            location.reload();
+        }
+
+        // ===================== 初始化 =====================
+        function init() {
+            // 生成背包格子
+            const grid = document.getElementById('inventory-grid');
+            for (let i = 0; i < 27; i++) {
+                const slot = document.createElement('div');
+                slot.className = 'inv-slot';
+                grid.appendChild(slot);
+            }
+
+            // 加载存档
+            loadGame();
+
+            // 渲染初始状态
+            renderInventory();
+            updateUI();
+
+            // 绑定事件
+            const input = document.getElementById('command-input');
+            const btn = document.getElementById('send-btn');
+
+            function sendCommand() {
+                const text = input.value;
+                if (text.trim()) {
+                    log(`> ${text}`, 'normal');
+                    processCommand(text);
+                    input.value = '';
+                }
+                input.focus();
+            }
+
+            btn.addEventListener('click', sendCommand);
+            input.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') sendCommand();
+            });
+
+            input.focus();
+        }
+
+        // 启动游戏
+        window.onload = init;
+    </script>
+</body>
+</html>
